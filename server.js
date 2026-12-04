@@ -4,10 +4,8 @@ const articlesDb = require("./db");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Парсинг JSON из тела POST/PUT-запросов
 app.use(express.json());
 
-// Защита от HTML-ошибки при битом JSON
 app.use((err, req, res, next) => {
   if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
     return res.status(400).json({ error: "Некорректный формат JSON" });
@@ -15,14 +13,12 @@ app.use((err, req, res, next) => {
   next(err);
 });
 
-// GET /api/articles (поддерживает ?published=true)
 app.get("/api/articles", (req, res) => {
   const publishedOnly = req.query.published === "true";
   const articles = articlesDb.getArticles({ publishedOnly });
   res.json(articles);
 });
 
-// GET /api/articles/:id
 app.get("/api/articles/:id", (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
@@ -37,7 +33,6 @@ app.get("/api/articles/:id", (req, res) => {
   res.json(article);
 });
 
-// POST /api/articles — создание черновика или опубликованной статьи
 app.post("/api/articles", (req, res) => {
   const { title = "", content = "", is_published = false } = req.body || {};
   const cleanTitle = String(title).trim();
@@ -58,7 +53,6 @@ app.post("/api/articles", (req, res) => {
   res.status(201).json(created);
 });
 
-// PUT /api/articles/:id — обновление или публикация статьи
 app.put("/api/articles/:id", (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
@@ -91,7 +85,6 @@ app.put("/api/articles/:id", (req, res) => {
   res.json(updated);
 });
 
-// DELETE /api/articles/:id — удаление статьи
 app.delete("/api/articles/:id", (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
