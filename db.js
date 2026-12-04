@@ -3,7 +3,6 @@ const path = require("path");
 
 const db = new Database(path.join(__dirname, "blog.db"));
 
-// Создаём таблицу, если её ещё нет
 db.exec(`
   CREATE TABLE IF NOT EXISTS articles (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -14,7 +13,6 @@ db.exec(`
   )
 `);
 
-// SQLite хранит BOOLEAN как 0/1 — приводим к true/false для JSON
 function formatArticle(row) {
   if (!row) return null;
   return {
@@ -23,7 +21,6 @@ function formatArticle(row) {
   };
 }
 
-// READ (все статьи или фильтр по публикации, новые сверху)
 function getArticles({ publishedOnly = false } = {}) {
   const sql = publishedOnly
     ? "SELECT * FROM articles WHERE is_published = 1 ORDER BY published_at DESC, id DESC"
@@ -32,13 +29,11 @@ function getArticles({ publishedOnly = false } = {}) {
   return db.prepare(sql).all().map(formatArticle);
 }
 
-// READ (одна статья по id)
 function getArticleById(id) {
   const row = db.prepare("SELECT * FROM articles WHERE id = ?").get(id);
   return formatArticle(row);
 }
 
-// CREATE (published_at ставится в SQL через datetime('now'))
 function createArticle({ title, content, is_published }) {
   const publishedFlag = is_published ? 1 : 0;
   const stmt = db.prepare(`
@@ -50,7 +45,6 @@ function createArticle({ title, content, is_published }) {
   return getArticleById(info.lastInsertRowid);
 }
 
-// UPDATE (при первой публикации ставим datetime('now'), при правках сохраняем, при снятии — NULL)
 function updateArticle(id, { title, content, is_published }) {
   const publishedFlag = is_published ? 1 : 0;
   const stmt = db.prepare(`
@@ -72,7 +66,6 @@ function updateArticle(id, { title, content, is_published }) {
   return getArticleById(id);
 }
 
-// DELETE
 function deleteArticle(id) {
   const info = db.prepare("DELETE FROM articles WHERE id = ?").run(id);
   return info.changes > 0;
